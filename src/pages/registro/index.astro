@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site.js';
+import '../../styles/culturapp.css';
+---
+
+<BaseLayout title="Registro | CulturApp" description="Crea tu cuenta" path="/registro/">
+  <div class="app-shell">
+    <header class="app-nav">
+      <a href="/"><img src={SITE.logo} alt={SITE.name} width="120" height="40" /></a>
+    </header>
+    <main class="section">
+      <form class="auth-form container" id="register-form">
+        <h1>Crear cuenta</h1>
+        <input type="text" name="name" placeholder="Nombre" required />
+        <input type="email" name="email" placeholder="Correo" required />
+        <input type="password" name="password" placeholder="Contraseña" minlength="6" required />
+        <button type="submit" class="btn">Registrarme</button>
+        <p id="auth-error" style="color:#dc2626;" hidden></p>
+        <p id="auth-ok" style="color:#16a34a;" hidden>Cuenta creada. Revisa tu correo para confirmarla.</p>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    import { getSupabase } from '../../lib/supabase/client.js';
+
+    const form = document.getElementById('register-form') as HTMLFormElement;
+    const errorEl = document.getElementById('auth-error')!;
+    const okEl = document.getElementById('auth-ok')!;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.hidden = true;
+      const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+      const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+      const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+
+      const supabase = getSupabase();
+      if (!supabase) {
+        localStorage.setItem('culturapp_session', JSON.stringify({ name, role: 'user' }));
+        window.location.href = '/';
+        return;
+      }
+
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { display_name: name } },
+      });
+      if (error) {
+        errorEl.textContent = error.message;
+        errorEl.hidden = false;
+        return;
+      }
+      okEl.hidden = false;
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,18 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description?: string; path?: string; lang?: string; }
+const { title, description = '', path = '/', lang = 'es-CO' } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang={lang}>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={path} />
+</head>
+<body>
+  <slot />
+</body>
+</html>

@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site.js';
+import '../../styles/culturapp.css';
+---
+
+<BaseLayout title="Iniciar sesión | CulturApp" description="Accede a CulturApp" path="/login/">
+  <div class="app-shell">
+    <header class="app-nav">
+      <a href="/"><img src={SITE.logo} alt={SITE.name} width="120" height="40" /></a>
+    </header>
+    <main class="section">
+      <form class="auth-form container" id="login-form">
+        <h1>Iniciar sesión</h1>
+        <input type="email" name="email" placeholder="Correo" required />
+        <input type="password" name="password" placeholder="Contraseña" required />
+        <button type="submit" class="btn">Entrar</button>
+        <p id="auth-error" style="color:#dc2626;" hidden></p>
+        <p><a href="/registro/">Crear cuenta</a></p>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    import { getSupabase } from '../../lib/supabase/client.js';
+
+    const form = document.getElementById('login-form') as HTMLFormElement;
+    const errorEl = document.getElementById('auth-error')!;
+
+    function setMarker(name: string, role: string) {
+      localStorage.setItem('culturapp_session', JSON.stringify({ name, role }));
+      window.location.href = '/';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.hidden = true;
+      const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+      const password = (form.elements.namedItem('password') as HTMLInputElement).value;
+
+      const supabase = getSupabase();
+      if (!supabase) {
+        // Sin Supabase configurado: sesión demo (rol user, nunca admin)
+        setMarker(email.split('@')[0], 'user');
+        return;
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        errorEl.textContent = error.message;
+        errorEl.hidden = false;
+        return;
+      }
+
+      // Rol real desde profiles (elimina el isAdmin = true del legacy)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('display_name, role')
+        .eq('id', data.user.id)
+        .single();
+
+      setMarker(profile?.display_name || email.split('@')[0], profile?.role || 'user');
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../lib/site.js';
+import '../../styles/culturapp.css';
+---
+
+<BaseLayout title="Realidad Aumentada | CulturApp" description="Coloca modelos culturales en tu espacio con WebXR." path="/ar/">
+  <div class="app-shell">
+    <header class="app-nav">
+      <a href="/"><img src={SITE.logo} alt={SITE.name} width="120" height="40" /></a>
+      <a href="/explorar/">← Explorar</a>
+    </header>
+
+    <main class="section">
+      <div class="container">
+        <h1 class="section-title">Realidad Aumentada</h1>
+        <p>
+          Requiere un dispositivo compatible con WebXR (Android + Chrome).
+          Pulsa «Iniciar AR», apunta al suelo y toca la pantalla para colocar el modelo.
+        </p>
+        <p id="ar-status" style="color:var(--color-text-muted);">Comprobando soporte WebXR…</p>
+        <button type="button" id="ar-start" class="btn" disabled>Iniciar AR</button>
+        <canvas id="ar-canvas" style="width:100%;"></canvas>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Portado de CulturApp/my-ar-app (ArExperience.vue) a vanilla + three
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+    const canvas = document.getElementById('ar-canvas') as HTMLCanvasElement;
+    const startBtn = document.getElementById('ar-start') as HTMLButtonElement;
+    const statusEl = document.getElementById('ar-status')!;
+
+    const modelUrl = new URLSearchParams(window.location.search).get('model') || '/models/Resguardo.glb';
+
+    async function checkSupport() {
+      if (!('xr' in navigator)) {
+        statusEl.textContent = 'WebXR no disponible en este navegador.';
+        return false;
+      }
+      const supported = await (navigator as any).xr.isSessionSupported('immersive-ar');
+      statusEl.textContent = supported
+        ? 'Dispositivo compatible. Pulsa «Iniciar AR».'
+        : 'Este dispositivo no soporta AR inmersivo.';
+      return supported;
+    }
+
+    function loadModel(): Promise<THREE.Object3D> {
+      return new Promise((resolve, reject) => {
+        new GLTFLoader().load(modelUrl, (gltf) => resolve(gltf.scene), undefined, reject);
+      });
+    }
+
+    async function startAR() {
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 20);
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.xr.enabled = true;
+
+      scene.add(new THREE.HemisphereLight(0xffffff, 0xbbbbff, 1));
+
+      const model = await loadModel();
+
+      const reticle = new THREE.Mesh(
+        new THREE.RingGeometry(0.15, 0.2, 32).rotateX(-Math.PI / 2),
+        new THREE.MeshBasicMaterial({ color: 0x00ff00 }),
+      );
+      reticle.visible = false;
+      scene.add(reticle);
+
+      const session = await (navigator as any).xr.requestSession('immersive-ar', {
+        requiredFeatures: ['hit-test', 'dom-overlay'],
+        domOverlay: { root: document.body },
+      });
+      renderer.xr.setSession(session);
+
+      const refSpace = await session.requestReferenceSpace('local');
+      const viewerSpace = await session.requestReferenceSpace('viewer');
+      const hitTestSource = await session.requestHitTestSource({ space: viewerSpace });
+
+      let placed = false;
+      canvas.onclick = () => {
+        if (!placed && reticle.visible) {
+          model.position.copy(reticle.position);
+          scene.add(model);
+          placed = true;
+          reticle.visible = false;
+        }
+      };
+
+      renderer.setAnimationLoop((_ts: number, frame: any) => {
+        if (frame && !placed) {
+          const hits = frame.getHitTestResults(hitTestSource);
+          if (hits.length > 0) {
+            const pose = hits[0].getPose(refSpace);
+            reticle.visible = true;
+            reticle.position.set(
+              pose.transform.position.x,
+              pose.transform.position.y,
+              pose.transform.position.z,
+            );
+          }
+        }
+        renderer.render(scene, camera);
+      });
+    }
+
+    checkSupport().then((ok) => {
+      startBtn.disabled = !ok;
+    });
+    startBtn.addEventListener('click', () => {
+      startBtn.hidden = true;
+      startAR().catch((err) => {
+        statusEl.textContent = 'No se pudo iniciar AR: ' + err.message;
+        startBtn.hidden = false;
+      });
+    });
+  </script>
+</BaseLayout>

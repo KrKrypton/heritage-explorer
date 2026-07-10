@@ -1,0 +1,49 @@
+---
+/**
+ * Shell Footer — @cng/ui + CNG Signature (tema + idioma)
+ */
+import SiteFooter from '@cng/ui/components/marketing/Footer.astro';
+import ShellPreferences from '@cng/ui/components/corporate/ShellPreferences.astro';
+import { SITE } from '../../lib/site.mjs';
+import { footerColumns, footerContact } from '../../lib/navigation.mjs';
+import { BRAND } from '../../lib/assets.mjs';
+import { LOCALES } from '../../lib/locales.mjs';
+import { getLocaleFromPath } from '../../i18n/index.mjs';
+
+const year = new Date().getFullYear();
+const useLogo = false;
+const lang = getLocaleFromPath(Astro.url.pathname);
+---
+
+<SiteFooter
+  homeHref="/"
+  brandLabel={SITE.shortName}
+  pitch={SITE.pitch}
+  servicesLabel="Servicios"
+  serviceLinks={footerColumns.services}
+  companyLabel="Empresa"
+  companyLinks={footerColumns.company}
+  contactLabel="Contacto"
+  contact={footerContact(SITE)}
+  copyright={SITE.copyright}
+  tagline={SITE.tagline}
+  social={SITE.social}
+  year={year}
+>
+  {useLogo ? (
+    <img slot="logo" src={BRAND.logoFullOnDark} alt={SITE.shortName} width="140" height="36" />
+  ) : (
+    <span slot="logo" class="footer-logo-text">{SITE.shortName}</span>
+  )}
+  <ShellPreferences
+    slot="preferences"
+    class="footer-preferences"
+    lang={lang}
+    locales={LOCALES}
+    currentLang={lang}
+    localePosition="top"
+    iconOnly={true}
+    enableTheme={SITE.preferences.theme}
+    enableLocale={SITE.preferences.locale}
+  />
+</SiteFooter>

@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, CATEGORIES, SLIDES, SITES } from '../lib/site.js';
+import '../styles/culturapp.css';
+
+const featured = SITES.filter((s) => s.featured);
+---
+
+<BaseLayout title="CulturApp | Cultura en tu bolsillo" description="App cultural con realidad aumentada." path="/">
+  <div class="app-shell">
+    <header class="app-nav">
+      <img src={SITE.logo} alt={SITE.name} width="120" height="40" />
+      <nav>
+        <ul>
+          <li><a href="/">Inicio</a></li>
+          <li><a href="/explorar/">Explorar</a></li>
+          <li><a href="/ar/">AR</a></li>
+          <li data-session><a href="/login/">Entrar</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main class="section">
+      <div class="container">
+        <h1 class="section-title">Descubre la cultura local</h1>
+        <p>Explora sitios patrimoniales, arte y tradiciones con experiencias AR.</p>
+
+        <input
+          type="search"
+          id="site-search"
+          class="search-input"
+          placeholder="Buscar sitios o categorías…"
+          aria-label="Buscar sitios"
+        />
+
+        <div class="hero-carousel" aria-label="Destacados">
+          {SLIDES.map((src) => (
+            <img src={src} alt="" loading="lazy" width="400" height="200" />
+          ))}
+        </div>
+
+        <h2 class="section-title" style="margin-top:2rem;">Sitios destacados</h2>
+        <div class="site-grid" id="featured-sites">
+          {featured.map((s) => (
+            <a href={`/sitio/${s.slug}/`} class="site-card" data-name={s.name.es.toLowerCase()} data-category={s.category}>
+              <img src={s.image} alt={s.name.es} width="320" height="180" loading="lazy" />
+              <h3>{s.name.es}</h3>
+              <p>{s.description.es.slice(0, 90)}…</p>
+            </a>
+          ))}
+        </div>
+
+        <h2 class="section-title" style="margin-top:2rem;">Categorías</h2>
+        <div class="category-grid" id="categories">
+          {CATEGORIES.map((cat) => (
+            <a href={`/explorar/?cat=${cat.slug}`} class="category-card" data-name={cat.title.toLowerCase()}>
+              <img src={cat.image} alt="" width="64" height="64" />
+              <span>{cat.title}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </main>
+
+    <footer class="section" style="text-align:center;color:var(--color-text-muted);">
+      <p>{SITE.name} · Coding Noose Group</p>
+    </footer>
+  </div>
+
+  <script>
+    // Búsqueda que sí filtra (el legacy tenía el input decorativo)
+    const input = document.getElementById('site-search') as HTMLInputElement;
+    const cards = document.querySelectorAll<HTMLElement>('#featured-sites .site-card, #categories .category-card');
+    input?.addEventListener('input', () => {
+      const q = input.value.trim().toLowerCase();
+      cards.forEach((card) => {
+        const match = !q || (card.dataset.name ?? '').includes(q) || (card.dataset.category ?? '').includes(q);
+        card.style.display = match ? '' : 'none';
+      });
+    });
+  </script>
+  <script is:inline type="module" src="/scripts/session.js"></script>
+</BaseLayout>

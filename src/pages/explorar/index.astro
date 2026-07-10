@@ -1,0 +1,68 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, CATEGORIES, SITES } from '../../lib/site.js';
+import '../../styles/culturapp.css';
+---
+
+<BaseLayout title="Explorar | CulturApp" description="Sitios culturales" path="/explorar/">
+  <div class="app-shell">
+    <header class="app-nav">
+      <a href="/"><img src={SITE.logo} alt={SITE.name} width="120" height="40" /></a>
+      <a href="/">← Volver</a>
+    </header>
+    <main class="section">
+      <div class="container">
+        <h1 class="section-title">Explorar sitios</h1>
+
+        <div class="filter-row">
+          <input type="search" id="site-search" class="search-input" placeholder="Buscar…" aria-label="Buscar sitios" />
+          <select id="cat-filter" aria-label="Filtrar por categoría">
+            <option value="">Todas las categorías</option>
+            {CATEGORIES.map((cat) => <option value={cat.slug}>{cat.title}</option>)}
+          </select>
+        </div>
+
+        <div class="site-grid" id="sites">
+          {SITES.map((s) => (
+            <a href={`/sitio/${s.slug}/`} class="site-card" data-name={s.name.es.toLowerCase()} data-category={s.category}>
+              <img src={s.image} alt={s.name.es} width="320" height="180" loading="lazy" />
+              <h3>{s.name.es}</h3>
+              <p>{s.description.es.slice(0, 110)}…</p>
+              <span class="site-card__badge">{CATEGORIES.find((c) => c.slug === s.category)?.title}</span>
+            </a>
+          ))}
+        </div>
+        <p id="no-results" hidden style="color:var(--color-text-muted);margin-top:1rem;">Sin resultados.</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const input = document.getElementById('site-search') as HTMLInputElement;
+    const select = document.getElementById('cat-filter') as HTMLSelectElement;
+    const cards = document.querySelectorAll<HTMLElement>('#sites .site-card');
+    const noResults = document.getElementById('no-results')!;
+
+    // ?cat= desde el Home
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('cat')) select.value = params.get('cat')!;
+
+    function applyFilters() {
+      const q = input.value.trim().toLowerCase();
+      const cat = select.value;
+      let visible = 0;
+      cards.forEach((card) => {
+        const matches =
+          (!q || (card.dataset.name ?? '').includes(q)) &&
+          (!cat || card.dataset.category === cat);
+        card.style.display = matches ? '' : 'none';
+        if (matches) visible++;
+      });
+      noResults.hidden = visible > 0;
+    }
+
+    input.addEventListener('input', applyFilters);
+    select.addEventListener('change', applyFilters);
+    applyFilters();
+  </script>
+</BaseLayout>

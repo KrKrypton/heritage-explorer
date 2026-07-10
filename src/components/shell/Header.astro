@@ -1,0 +1,43 @@
+---
+/**
+ * Shell Header — @cng/ui + CNG Signature (tema + idioma)
+ * Ver docs/CNG-WEB-SHELL.md § CNG Signature
+ */
+import SiteHeader from '@cng/ui/components/marketing/Header.astro';
+import ShellPreferences from '@cng/ui/components/corporate/ShellPreferences.astro';
+import '@cng/ui/styles/theme-tokens.css';
+import { NAV_LINKS, navCta } from '../../lib/navigation.mjs';
+import { BRAND } from '../../lib/assets.mjs';
+import { SITE } from '../../lib/site.mjs';
+import { LOCALES } from '../../lib/locales.mjs';
+import { getLocaleFromPath } from '../../i18n/index.mjs';
+
+const useLogo = false;
+const lang = getLocaleFromPath(Astro.url.pathname);
+---
+
+<SiteHeader
+  homeHref="/"
+  brandLabel={SITE.shortName}
+  navLabel="Navegación principal"
+  links={NAV_LINKS}
+  cta={navCta}
+  menuLabel="Menú"
+  preferencesLabel="Preferencias del sitio"
+>
+  {useLogo ? (
+    <img slot="logo" src={BRAND.logoFull} alt={SITE.shortName} width="160" height="40" />
+  ) : (
+    <span slot="logo" class="site-header__logo-text">{SITE.shortName}</span>
+  )}
+  <ShellPreferences
+    slot="preferences"
+    lang={lang}
+    locales={LOCALES}
+    currentLang={lang}
+    localePosition="bottom"
+    iconOnly={true}
+    enableTheme={SITE.preferences.theme}
+    enableLocale={SITE.preferences.locale}
+  />
+</SiteHeader>

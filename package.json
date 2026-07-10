@@ -1,0 +1,28 @@
+{
+  "name": "@cng/culturapp",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Migrado desde CulturApp/CulturApp_Base — Astro CNG",
+  "scripts": {
+    "dev": "node node_modules/astro/bin/astro.mjs dev",
+    "build": "node node_modules/astro/bin/astro.mjs build && node scripts/postbuild.js",
+    "preview": "node node_modules/astro/bin/astro.mjs preview",
+    "postbuild": "node scripts/postbuild.js",
+    "impeccable:init": "node scripts/motor-run.mjs impeccable init culturapp",
+    "impeccable:context": "node scripts/motor-run.mjs impeccable context culturapp",
+    "impeccable:detect": "node scripts/motor-run.mjs impeccable detect culturapp",
+    "legacy:status": "node scripts/motor-run.mjs workflow legacy-convert status culturapp",
+    "legacy:analyze": "node scripts/motor-run.mjs workflow legacy-convert analyze culturapp",
+    "supabase:start": "npx supabase start",
+    "supabase:stop": "npx supabase stop",
+    "supabase:migrate": "npx supabase db push",
+    "supabase:status": "npx supabase status",
+    "mobile:sync": "node scripts/motor-run.mjs workflow mobile culturapp"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.4",
+    "astro": "^6.1.9",
+    "three": "^0.185.1"
+  },
+  "private": true
+}
